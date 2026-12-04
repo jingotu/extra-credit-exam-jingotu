@@ -14,7 +14,7 @@
   --warn-soft: #fff3d6;
   --ok: #1f7a3d;
   --p3: #c22f2f;
-  --p2: #b56a00;
+  --p2: #965800;
   --p1: #2f5bd3;
   --radius: 10px;
   --shadow: 0 8px 30px rgb(0 0 0 / 0.12);
@@ -978,4 +978,10 @@ kbd {
 .follow-stale {
   color: var(--warn);
   font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .nav-count.is-danger {
+    color: #2a0a08;
+  }
 }
