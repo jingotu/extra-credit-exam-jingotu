@@ -61,7 +61,10 @@ export function Menu({ label, children, items, align = 'right' }) {
         <div role="menu" id={id} className={`menu-pop menu-${align}`} onKeyDown={onMenuKey}>
           {items.filter(Boolean).map((item) =>
             item.href ? (
-              <a key={item.label} role="menuitem" href={item.href} className="menu-item" onClick={() => setOpen(false)}>
+              <a key={item.label} role="menuitem" href={item.href} className="menu-item" onClick={() => {
+                  setOpen(false)
+                  item.onSelect?.()
+                }}>
                 <span>{item.label}</span>
                 {item.hint && <kbd>{item.hint}</kbd>}
               </a>

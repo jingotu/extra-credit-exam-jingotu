@@ -1,4 +1,4 @@
-import { dayOfMonth, isValidKey, relativeDate } from './dates.js'
+import { dayOfMonth, diffDays, isValidKey, relativeDate, toKey } from './dates.js'
 import { RECURRENCE, nextDue } from './recur.js'
 
 export const PRIORITY_LABEL = { 0: 'None', 1: 'Low', 2: 'Medium', 3: 'High' }
@@ -36,6 +36,7 @@ export function normalizeTask(t) {
     done,
     doneAt: done ? (Number.isFinite(t.doneAt) ? t.doneAt : now) : null,
     snoozed: Number.isInteger(t.snoozed) && t.snoozed > 0 ? t.snoozed : 0,
+    followedUpAt: Number.isFinite(t.followedUpAt) ? t.followedUpAt : null,
     createdAt: Number.isFinite(t.createdAt) ? t.createdAt : now,
     updatedAt: Number.isFinite(t.updatedAt) ? t.updatedAt : now,
   }
@@ -89,7 +90,7 @@ export function toggleComplete(tasks, id, today) {
     const next = nextDue(t, today)
     const record = { ...t, id: newId(), recurrence: 'none', anchorDay: null, done: true, doneAt: now, updatedAt: now }
     return {
-      tasks: [...tasks.map((x) => (x.id === id ? { ...x, due: next, snoozed: 0, updatedAt: now } : x)), record],
+      tasks: [...tasks.map((x) => (x.id === id ? { ...x, due: next, snoozed: 0, followedUpAt: null, updatedAt: now } : x)), record],
       message: `Done. Next “${t.title}”: ${relativeDate(next, today)}`,
     }
   }
@@ -107,12 +108,27 @@ export function snoozeTask(tasks, id, due) {
   )
 }
 
-export const removeTask = (tasks, id) => tasks.filter((t) => t.id !== id)
+// Records that you just chased someone about these tasks.
+export function markFollowedUp(tasks, ids) {
+  const set = new Set(ids)
+  const now = Date.now()
+  return tasks.map((t) => (set.has(t.id) ? { ...t, followedUpAt: now, updatedAt: now } : t))
+}
+
+// "today", "yesterday", "5 days ago" for a past timestamp.
+export function agoLabel(ms, today) {
+  const days = diffDays(today, toKey(new Date(ms)))
+  if (days <= 0) return 'today'
+  if (days === 1) return 'yesterday'
+  return `${days} days ago`
+}
+
+export const removeTask =(tasks, id) => tasks.filter((t) => t.id !== id)
 
 export function duplicateTask(tasks, id) {
   const t = tasks.find((x) => x.id === id)
   if (!t) return tasks
-  return [...tasks, createTask({ ...t, title: `${t.title} (copy)`, snoozed: 0 })]
+  return [...tasks, createTask({ ...t, title: `${t.title} (copy)`, snoozed: 0, followedUpAt: null })]
 }
 
 // Merge imported tasks: unknown ids are added, known ids keep the newer copy.

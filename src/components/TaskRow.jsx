@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { addDays, nextMonday, relativeDate, toKey } from '../lib/dates.js'
 import { RECURRENCE_SHORT } from '../lib/recur.js'
-import { PRIORITY_LABEL } from '../lib/tasks.js'
+import { PRIORITY_LABEL, agoLabel } from '../lib/tasks.js'
 import { mailtoHref, taskText } from '../lib/share.js'
 import { Menu } from './ui.jsx'
 
@@ -25,6 +25,7 @@ function TaskRow({ task, today, actions, showDue = true }) {
     {
       label: task.assignee ? `Email ${task.assignee}` : 'Email this task',
       href: mailtoHref(task.assignee, task.title, taskText(task, today)),
+      onSelect: task.assignee ? () => actions.followedUp([task.id], task.assignee) : undefined,
     },
     { label: 'Duplicate', onSelect: () => actions.duplicate(task.id) },
     { label: 'Delete', hint: 'Del', danger: true, onSelect: () => actions.remove(task.id) },
@@ -57,6 +58,7 @@ function TaskRow({ task, today, actions, showDue = true }) {
           {task.recurrence !== 'none' && <span className="chip">↻ {RECURRENCE_SHORT[task.recurrence]}</span>}
           {task.priority > 0 && <span className={`chip chip-prio-${task.priority}`}>{PRIORITY_LABEL[task.priority]}</span>}
           {task.assignee && <span className="chip chip-person">⇄ {task.assignee}</span>}
+          {task.assignee && task.followedUpAt && !task.done && <span className="chip">asked {agoLabel(task.followedUpAt, today)}</span>}
           {task.tags.map((t) => (
             <span key={t} className="chip chip-tag">
               #{t}

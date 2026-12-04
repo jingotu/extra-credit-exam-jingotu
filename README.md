@@ -21,6 +21,7 @@ Runs entirely in the browser (React + React Router, no other packages, no backen
 **Other people are part of the work**
 - Any task can be "waiting on" someone (`@Dana` in quick add, or a name or email in the editor).
 - The **Waiting on** list groups tasks by person, with *Copy follow-up* and *Email* buttons. They produce a ready-to-send plain-text check-in for people who never open this app.
+- After you send a follow-up, the app remembers it. Each person shows "Last followed up 5 days ago" (highlighted once it's been a few days, or if you haven't followed up yet), and each task shows "asked today", so you know when it's time to chase again without nagging.
 - Any task, or the whole open list, can be copied as plain text or emailed.
 
 **Work repeats, slips and piles up**

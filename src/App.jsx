@@ -10,7 +10,9 @@ import {
   compareOpen,
   createTask,
   duplicateTask,
+  agoLabel,
   homeView,
+  markFollowedUp,
   matchesQuery,
   people,
   removeTask,
@@ -137,6 +139,15 @@ function exampleTasks(today) {
   ].map(createTask)
 }
 
+// When you last chased this person about any of the listed tasks.
+function FollowUpNote({ tasks, today }) {
+  const last = Math.max(0, ...tasks.map((t) => t.followedUpAt || 0))
+  if (!last) return <span className="follow-note follow-stale">Not followed up yet</span>
+  const label = agoLabel(last, today)
+  const stale = label !== 'today' && label !== 'yesterday' && label !== '2 days ago'
+  return <span className={`follow-note${stale ? ' follow-stale' : ''}`}>Last followed up {label}</span>
+}
+
 const isTextField = (el) =>
   Boolean(el) &&
   (el.isContentEditable ||
@@ -226,6 +237,12 @@ export default function App() {
       async copy(text, message) {
         const ok = await copyText(text)
         notify(ok ? message : 'Your browser blocked copying. Try again from a normal tab.', ok ? {} : { tone: 'danger' })
+        return ok
+      },
+      // Remember when you last chased someone, so you know when to ask again.
+      followedUp(ids, person, message) {
+        commit((prev) => markFollowedUp(prev, ids), { undoable: false })
+        notify(message || `Noted: you followed up with ${person} today`)
       },
     }),
     [commit, getTasks, keepFocus, notify, today],
@@ -399,13 +416,21 @@ export default function App() {
     }
     if (s.kind === 'person') {
       const body = followUpText(s.person, s.tasks, today)
+      const ids = s.tasks.map((t) => t.id)
       const subject = `Checking in: ${s.tasks.length === 1 ? s.tasks[0].title : `${s.tasks.length} open items`}`
       return (
         <div className="btn-row">
-          <button type="button" className="btn btn-small" onClick={() => actions.copy(body, `Follow-up for ${s.person} copied`)}>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={async () => {
+              if (await copyText(body)) actions.followedUp(ids, s.person, `Follow-up for ${s.person} copied · marked as followed up today`)
+              else notify('Your browser blocked copying. Try again from a normal tab.', { tone: 'danger' })
+            }}
+          >
             Copy follow-up
           </button>
-          <a className="btn btn-small" href={mailtoHref(s.person, subject, body)}>
+          <a className="btn btn-small" href={mailtoHref(s.person, subject, body)} onClick={() => actions.followedUp(ids, s.person)}>
             Email
           </a>
         </div>
@@ -496,6 +521,7 @@ export default function App() {
                 <h2 id={`h-${s.id}`}>
                   {s.kind === 'person' ? `Waiting on ${s.title}` : s.title} <span className="count">{s.tasks.length}</span>
                 </h2>
+                {s.kind === 'person' && <FollowUpNote tasks={s.tasks} today={today} />}
                 {renderSectionAction(s)}
               </div>
               <ul className="task-list">
